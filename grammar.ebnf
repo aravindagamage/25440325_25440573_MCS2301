@@ -1,1 +1,47 @@
+(* MiniLang grammar, arithmetic, primaries and tokens
+   Variant rule 1 : ^ is left-associative
+   Construct A    : unary minus  -e
+*)
 
+
+(* ---------- Arithmetic operators and primaries, loosest first ---------- *)
+
+(* left-associative *)
+AddExpr   = AddExpr , ( "+" | "-" ) , MulExpr
+          | MulExpr ;
+
+(* left-associative *)
+MulExpr   = MulExpr , ( "*" | "/" ) , UnaryExpr
+          | UnaryExpr ;
+
+(* construct A, prefix: tighter than * and /, looser than ^ *)
+UnaryExpr = "-" , UnaryExpr
+          | PowExpr ;
+
+(* variant rule 1: left-associative *)
+PowExpr   = PowExpr , "^" , Primary
+          | Primary ;
+
+Primary   = INT
+          | "true"
+          | "false"
+          | IDENT
+          | IDENT , "(" , Expr , ")"
+          | "(" , Expr , ")" ;
+
+
+(* ---------- Tokens (recognised by the lexer, longest match) ---------- *)
+
+(* Spaces, tabs, newlines and comments (# to end of line) may appear
+   between tokens and are skipped. *)
+
+INT       = Digit , { Digit } ;
+
+IDENT     = ( Letter , { Letter | Digit | "_" } ) - Keyword ;
+
+Keyword   = "let" | "in" | "fun" | "if" | "then" | "else"
+          | "true" | "false" | "and" | "or" | "xor" | "not" ;
+
+Letter    = ? any ASCII letter, A to Z or a to z ? ;
+
+Digit     = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
