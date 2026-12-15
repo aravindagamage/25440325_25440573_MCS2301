@@ -1,47 +1,40 @@
-(* MiniLang grammar, arithmetic, primaries and tokens
-   Variant rule 1 : ^ is left-associative
-   Construct A    : unary minus  -e
-*)
+(*    Construct B    : exclusive or  e1 xor e2   *)
 
 
-(* ---------- Arithmetic operators and primaries, loosest first ---------- *)
+(* ---------- Program and binding forms ---------- *)
+
+Program   = Expr ;
+
+Expr      = LetExpr
+          | FunExpr
+          | IfExpr
+          | OrExpr ;
+
+LetExpr   = "let" , IDENT , "=" , Expr , "in" , Expr ;
+
+FunExpr   = "let" , "fun" , IDENT , "(" , IDENT , ")" , "=" , Expr ,
+            "in" , Expr ;
+
+IfExpr    = "if" , Expr , "then" , Expr , "else" , Expr ;
+
+
+(* ---------- Boolean and comparison operators, loosest first ---------- *)
 
 (* left-associative *)
-AddExpr   = AddExpr , ( "+" | "-" ) , MulExpr
-          | MulExpr ;
+OrExpr    = OrExpr , "or" , XorExpr
+          | XorExpr ;
+
+(* construct B, left-associative *)
+XorExpr   = XorExpr , "xor" , AndExpr
+          | AndExpr ;
 
 (* left-associative *)
-MulExpr   = MulExpr , ( "*" | "/" ) , UnaryExpr
-          | UnaryExpr ;
+AndExpr   = AndExpr , "and" , NotExpr
+          | NotExpr ;
 
-(* construct A, prefix: tighter than * and /, looser than ^ *)
-UnaryExpr = "-" , UnaryExpr
-          | PowExpr ;
+(* prefix *)
+NotExpr   = "not" , NotExpr
+          | CompExpr ;
 
-(* variant rule 1: left-associative *)
-PowExpr   = PowExpr , "^" , Primary
-          | Primary ;
-
-Primary   = INT
-          | "true"
-          | "false"
-          | IDENT
-          | IDENT , "(" , Expr , ")"
-          | "(" , Expr , ")" ;
-
-
-(* ---------- Tokens (recognised by the lexer, longest match) ---------- *)
-
-(* Spaces, tabs, newlines and comments (# to end of line) may appear
-   between tokens and are skipped. *)
-
-INT       = Digit , { Digit } ;
-
-IDENT     = ( Letter , { Letter | Digit | "_" } ) - Keyword ;
-
-Keyword   = "let" | "in" | "fun" | "if" | "then" | "else"
-          | "true" | "false" | "and" | "or" | "xor" | "not" ;
-
-Letter    = ? any ASCII letter, A to Z or a to z ? ;
-
-Digit     = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+(* non-associative: at most one comparison, so a < b < c is rejected *)
+CompExpr  = AddExpr , [ ( "<" | "==" ) , AddExpr ] ;
