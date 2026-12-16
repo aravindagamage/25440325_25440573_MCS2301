@@ -1,4 +1,8 @@
-(*    Construct B    : exclusive or  e1 xor e2   *)
+(* MiniLang grammar
+   Variant rule 1 : ^ is left-associative
+   Construct A    : unary minus  -e
+   Construct B    : exclusive or  e1 xor e2
+*)
 
 
 (* ---------- Program and binding forms ---------- *)
@@ -20,21 +24,65 @@ IfExpr    = "if" , Expr , "then" , Expr , "else" , Expr ;
 
 (* ---------- Boolean and comparison operators, loosest first ---------- *)
 
-(* left-associative *)
+(* level 1, left-associative *)
 OrExpr    = OrExpr , "or" , XorExpr
           | XorExpr ;
 
-(* construct B, left-associative *)
+(* level 2, construct B, left-associative *)
 XorExpr   = XorExpr , "xor" , AndExpr
           | AndExpr ;
 
-(* left-associative *)
+(* level 3, left-associative *)
 AndExpr   = AndExpr , "and" , NotExpr
           | NotExpr ;
 
-(* prefix *)
+(* level 4, prefix *)
 NotExpr   = "not" , NotExpr
           | CompExpr ;
 
-(* non-associative: at most one comparison, so a < b < c is rejected *)
+(* level 5, non-associative: at most one comparison, so a < b < c is rejected *)
 CompExpr  = AddExpr , [ ( "<" | "==" ) , AddExpr ] ;
+
+
+(* ---------- Arithmetic operators and primaries, loosest first ---------- *)
+
+(* level 6, left-associative *)
+AddExpr   = AddExpr , ( "+" | "-" ) , MulExpr
+          | MulExpr ;
+
+(* level 7, left-associative *)
+MulExpr   = MulExpr , ( "*" | "/" ) , UnaryExpr
+          | UnaryExpr ;
+
+(* level 8, construct A, prefix: tighter than * and /, looser than ^ *)
+UnaryExpr = "-" , UnaryExpr
+          | PowExpr ;
+
+(* level 9, variant rule 1: left-associative *)
+PowExpr   = PowExpr , "^" , Primary
+          | Primary ;
+
+(* level 10, tightest: brackets override precedence *)
+Primary   = INT
+          | "true"
+          | "false"
+          | IDENT
+          | IDENT , "(" , Expr , ")"
+          | "(" , Expr , ")" ;
+
+
+(* ---------- Tokens (recognised by the lexer, longest match) ---------- *)
+
+(* Spaces, tabs, newlines and comments (# to end of line) may appear
+   between tokens and are skipped. *)
+
+INT       = Digit , { Digit } ;
+
+IDENT     = ( Letter , { Letter | Digit | "_" } ) - Keyword ;
+
+Keyword   = "let" | "in" | "fun" | "if" | "then" | "else"
+          | "true" | "false" | "and" | "or" | "xor" | "not" ;
+
+Letter    = ? any ASCII letter, A to Z or a to z ? ;
+
+Digit     = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
