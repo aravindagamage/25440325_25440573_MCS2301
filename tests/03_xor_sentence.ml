@@ -1,0 +1,3 @@
+# Test sentence 3 (construct B): xor is between or and and
+# expect ast: (or true (xor false (and true false)))
+true or false xor true and false

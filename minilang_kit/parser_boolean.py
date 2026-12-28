@@ -1,6 +1,13 @@
 """Parser part 2: bindings, if and boolean operators (levels 1 to 5).
+
+Includes construct B (xor).
+Uses parse_add from parser_arithmetic.py for the operands of a comparison.
+
+A left-recursive rule  X = X , op , Y | Y  would make its method call itself
+forever, so it is rewritten as  X = Y , { op , Y }  with a while loop. The loop
+puts the tree built so far on the left, which keeps it left-associative.
 """
-from .ast_nodes import FunDef, If, Let, Node
+from .ast_nodes import BinOp, FunDef, If, Let, Node, Not
 
 
 class BooleanRules:
@@ -41,3 +48,40 @@ class BooleanRules:
         then_branch = self.parse_expr()
         self.expect("KEYWORD", "else")
         return If(cond, then_branch, self.parse_expr())
+
+    def parse_or(self) -> Node:
+        """OrExpr = XorExpr , { "or" , XorExpr }"""
+        left = self.parse_xor()
+        while self.match("KEYWORD", "or"):
+            left = BinOp("or", left, self.parse_xor())
+        return left
+
+    def parse_xor(self) -> Node:
+        """XorExpr = AndExpr , { "xor" , AndExpr }   (construct B)"""
+        left = self.parse_and()
+        while self.match("KEYWORD", "xor"):
+            left = BinOp("xor", left, self.parse_and())
+        return left
+
+    def parse_and(self) -> Node:
+        """AndExpr = NotExpr , { "and" , NotExpr }"""
+        left = self.parse_not()
+        while self.match("KEYWORD", "and"):
+            left = BinOp("and", left, self.parse_not())
+        return left
+
+    def parse_not(self) -> Node:
+        """NotExpr = "not" , NotExpr | CompExpr"""
+        if self.match("KEYWORD", "not"):
+            return Not(self.parse_not())
+        return self.parse_comparison()
+
+    def parse_comparison(self) -> Node:
+        """CompExpr = AddExpr , [ ( "<" | "==" ) , AddExpr ]
+        An if, not a while: a second comparison is left unread, so
+        a < b < c is a parse error (non-associative)."""
+        left = self.parse_add()
+        if self.check("OP", "<") or self.check("OP", "=="):
+            op = self.advance().value
+            return BinOp(op, left, self.parse_add())
+        return left
