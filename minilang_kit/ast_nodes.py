@@ -2,7 +2,6 @@
 
 Every node has sexp(), which returns the S-expression required by the
 `ast` command, for example (+ 1 2) or (let x e1 e2).
-You may add fields (for example a source position) or extra node types.
 """
 from dataclasses import dataclass
 
@@ -38,7 +37,7 @@ class Var(Node):
 
 @dataclass
 class BinOp(Node):
-    """Binary operator: + - * / ^ < == and or, plus your variant's operator."""
+    """Binary operator: + - * / ^ < == and or, plus xor (construct B)."""
     op: str
     left: Node
     right: Node
@@ -98,11 +97,11 @@ class Call(Node):
         return f"(call {self.name} {self.arg.sexp()})"
 
 
-# ---- Variant nodes (use the ones for your two constructs) ----
+# ---- Variant nodes ----
 
 @dataclass
 class Neg(Node):
-    """Unary minus, variant 0/5."""
+    """Unary minus (construct A)."""
     expr: Node
 
     def sexp(self) -> str:
@@ -111,11 +110,11 @@ class Neg(Node):
 
 @dataclass
 class Max(Node):
-    """Built-in max(a, b), variant 2/7."""
+    """Built-in max(a, b), not used in this variant."""
     left: Node
     right: Node
 
     def sexp(self) -> str:
         return f"(max {self.left.sexp()} {self.right.sexp()})"
 
-# Variants 1/6 (%), 3/8 (xor) and 4/9 (<=, !=) use BinOp.
+# Construct B (xor) has no node of its own; it uses BinOp.

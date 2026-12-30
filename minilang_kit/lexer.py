@@ -4,12 +4,10 @@ Turns source text into a list of Token objects, each with a 1-based line and
 column so the parser can report errors as
     PARSE ERROR at <line>:<col>: expected <token>
 
-Comments start with '#' and run to the end of the line (use them for the
-expected output in your test programs).
+Comments start with '#' and run to the end of the line.
 
-The lexer recognises the tokens of every variant (% <= != , and the minus
-sign). Words such as 'xor' and 'max' are returned as IDENT tokens; if your
-variant needs one of them as a keyword, add it to VARIANT_KEYWORDS.
+The lexer also recognises operators that this variant does not use (% <= !=
+and the comma); the parser rejects them. 'xor' (construct B) is a keyword.
 """
 import string
 from dataclasses import dataclass
@@ -22,11 +20,11 @@ KEYWORDS = {"let", "in", "fun", "if", "then", "else", "true", "false",
 # Construct B (d2 = 3): 'xor' is a keyword, so it cannot be a variable name.
 VARIANT_KEYWORDS: set[str] = {"xor"}
 
-# Longest operators first, so '<=' is not read as '<' followed by '='.
-# Identifiers and numbers use ASCII only, the same as the Java kit.
+# Identifiers and numbers use ASCII only.
 DIGITS = set(string.digits)
 LETTERS = set(string.ascii_letters)
 
+# Longest operators first, so '<=' is not read as '<' followed by '='.
 OPERATORS = ["<=", "==", "!=", "+", "-", "*", "/", "^", "%", "<", "=",
              "(", ")", ","]
 
